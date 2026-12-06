@@ -1,0 +1,12 @@
+@model List<User>
+@{ ViewData["Title"] = "Employees"; }
+<div class="d-flex justify-content-between mb-2"><h3>Employees</h3><a class="btn btn-primary" asp-action="Create">Add employee</a></div>
+<table class="table table-striped bg-white">
+  <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Role</th><th></th></tr></thead>
+  @foreach (var u in Model)
+  {
+    <tr><td>@u.UserId</td><td>@u.Name</td><td>@u.Email</td><td>@u.Role</td>
+      <td class="d-flex gap-1"><a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@u.UserId">Edit</a>
+        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this employee?')"><input type="hidden" name="id" value="@u.UserId" /><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+  }
+</table>

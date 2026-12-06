@@ -1,0 +1,5 @@
+@model List<string>
+@{ ViewData["Title"] = "Audit log"; }
+<h3>Audit log (today, newest first)</h3>
+<pre class="bg-white p-3 border" style="white-space:pre-wrap">@string.Join("\n", Model)</pre>
+@if (!Model.Any()) { <div class="text-muted">No events yet today.</div> }

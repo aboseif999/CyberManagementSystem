@@ -1,0 +1,14 @@
+@* FR-13: move a running session to another PC. *@
+@model Session
+@{ ViewData["Title"] = "Move session"; var targets = (List<Device>)ViewBag.Targets; }
+<h3>Move session #@Model.SessionId</h3>
+<p>@Model.Customer!.Name is on <b>@Model.Device!.Name</b>. Choose a free device:</p>
+<form asp-action="Move" method="post" class="col-md-4">
+  <input type="hidden" name="id" value="@Model.SessionId" />
+  <select name="newDeviceId" class="form-select mb-3">
+    @foreach (var d in targets) { <option value="@d.DeviceId">@d.Name (@d.Type)</option> }
+  </select>
+  <button class="btn btn-primary" disabled="@(!targets.Any())">Move</button>
+  <a class="btn btn-link" asp-controller="Dashboard" asp-action="Index">Cancel</a>
+</form>
+@if (!targets.Any()) { <div class="alert alert-warning mt-3">No device is available right now.</div> }

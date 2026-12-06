@@ -1,0 +1,10 @@
+@model Device
+@{ ViewData["Title"] = Model.DeviceId == 0 ? "Add device" : "Edit device"; }
+<h3>@ViewData["Title"]</h3>
+<form asp-action="Save" method="post" class="col-md-4">
+  <input type="hidden" asp-for="DeviceId" />
+  <div asp-validation-summary="All" class="text-danger"></div>
+  <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
+  <div class="mb-3"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Html.GetEnumSelectList<DeviceType>()" class="form-select"></select></div>
+  <button class="btn btn-primary">Save</button> <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>

@@ -1,0 +1,93 @@
+@* Customer screen (FR-15..FR-18). JavaScript below counts down every second and asks the server for the truth every 5 s. *@
+@{ ViewData["Title"] = "My session"; var products = (List<Product>)ViewBag.Products; var me = (User)ViewBag.Me; }
+
+@* FR-14: full-screen overlay = "lock PC" on the web. Shown when time is up or the session was closed. *@
+<div id="lockOverlay">
+  <div style="font-size:5rem">&#128274;</div>
+  <h1 id="lockTitle">Time is up</h1>
+  <p id="lockMsg" class="fs-4">Please see the front desk to pay or extend your session.</p>
+  <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-outline-light mt-3">Log out</button></form>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h3>Hello @me.Name <small class="text-muted fs-6">Loyalty points: @me.LoyaltyPoints</small></h3>
+    <div class="card text-center mb-3"><div class="card-body">
+      <div class="text-muted" id="devInfo">Loading...</div>
+      <div class="text-muted">Remaining time</div>
+      <div class="big-number" id="remaining">--:--:--</div>
+      <span class="badge bg-info text-dark" id="pausedBadge" style="display:none">Session paused</span>
+      <hr />
+      <div class="row">
+        <div class="col"><div class="text-muted">Time used</div><div class="fs-4" id="elapsed">00:00:00</div></div>
+        <div class="col"><div class="text-muted">Time cost</div><div class="fs-4" id="timeCost">0.00</div></div>
+        <div class="col"><div class="text-muted">Items</div><div class="fs-4" id="itemsTotal">0.00</div></div>
+        <div class="col"><div class="text-muted">Current bill (EGP)</div><div class="fs-3 fw-bold text-success" id="total">0.00</div></div>
+      </div>
+      <ul class="list-unstyled mt-2 mb-0 small text-muted" id="itemList"></ul>
+    </div></div>
+
+    <div class="row">
+      <div class="col-md-6"><div class="card mb-3"><div class="card-header">Order a snack or drink</div><div class="card-body">
+        <form asp-action="RequestItem" method="post" class="row g-2">
+          <div class="col-8"><select name="productId" class="form-select">
+            @foreach (var p in products) { <option value="@p.ProductId" disabled="@(p.Stock == 0)">@p.Name - @p.Price.ToString("0.00")</option> }
+          </select></div>
+          <div class="col-4"><input type="number" name="quantity" value="1" min="1" max="20" class="form-control" /></div>
+          <div class="col-12"><button class="btn btn-primary w-100">Send request</button></div>
+        </form>
+      </div></div></div>
+      <div class="col-md-6"><div class="card mb-3"><div class="card-header">Need technical support?</div><div class="card-body">
+        <form asp-action="RequestSupport" method="post">
+          <input name="message" class="form-control mb-2" placeholder="Describe the problem" maxlength="200" required />
+          <button class="btn btn-outline-danger w-100">Call staff</button>
+        </form>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  // ---- state coming from the server (/Portal/Status) ----
+  let remaining = null;     // seconds left, null = open ended
+  let paused = false, locked = false, openEnded = false;
+
+  const fmt = s => { s = Math.max(0, Math.floor(s));
+    return [Math.floor(s/3600), Math.floor(s%3600/60), s%60].map(n => String(n).padStart(2,'0')).join(':'); };
+  const $ = id => document.getElementById(id);
+
+  function lock(title, msg) {                    // FR-14: show the full-screen overlay
+    $('lockTitle').textContent = title; $('lockMsg').textContent = msg;
+    $('lockOverlay').classList.add('show');
+  }
+
+  async function sync() {                        // server is the source of truth
+    try {
+      const d = await (await fetch('@Url.Action("Status", "Portal")')).json();
+      if (!d.hasSession) { lock('No active session', d.message); return; }
+      $('devInfo').textContent = d.device + ' - ' + d.plan + ' (' + d.pricePerHour.toFixed(2) + ' EGP/h)';
+      paused = d.paused; openEnded = d.openEnded; remaining = d.remainingSeconds;
+      $('elapsed').textContent = fmt(d.elapsedSeconds);
+      $('timeCost').textContent = d.timeCost.toFixed(2);
+      $('itemsTotal').textContent = d.itemsTotal.toFixed(2);
+      $('total').textContent = d.total.toFixed(2);
+      $('pausedBadge').style.display = paused ? 'inline-block' : 'none';
+      $('itemList').innerHTML = d.items.map(i => `<li>${i.qty} x ${i.name} = ${i.subtotal.toFixed(2)}</li>`).join('');
+      if (d.locked) lock('Time is up', 'Please see the front desk to pay or extend your session.');
+      else $('lockOverlay').classList.remove('show');
+    } catch (e) { /* network hiccup: keep counting locally */ }
+  }
+
+  // Local tick every second so the countdown looks smooth between server syncs.
+  setInterval(() => {
+    if (remaining === null) { $('remaining').textContent = openEnded ? 'Open session' : '--:--:--'; return; }
+    if (!paused && remaining > 0) remaining--;
+    $('remaining').textContent = fmt(remaining);
+    if (remaining <= 0 && !openEnded) lock('Time is up', 'Please see the front desk to pay or extend your session.');
+  }, 1000);
+
+  sync();
+  setInterval(sync, 5000);
+</script>
+}

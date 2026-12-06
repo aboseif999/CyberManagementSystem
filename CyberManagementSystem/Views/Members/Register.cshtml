@@ -1,0 +1,10 @@
+@{ ViewData["Title"] = "Register member"; }
+<h3>Register a new member</h3>
+<form asp-action="Register" method="post" class="col-md-4">
+  <input type="hidden" name="returnToStart" value="@(((bool?)ViewBag.ReturnToStart ?? false) ? "true" : "false")" />
+  <input type="hidden" name="deviceId" value="@ViewBag.DeviceId" />
+  <div class="mb-3"><label class="form-label">Name</label><input name="name" value="@ViewBag.Name" class="form-control" required /></div>
+  <div class="mb-3"><label class="form-label">E-mail</label><input name="email" type="email" class="form-control" required /></div>
+  <div class="mb-3"><label class="form-label">Password (min 6 characters)</label><input name="password" type="password" class="form-control" required /></div>
+  <button class="btn btn-primary">Register</button> <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>

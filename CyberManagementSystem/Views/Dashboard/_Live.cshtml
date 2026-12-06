@@ -1,0 +1,102 @@
+@model DashboardViewModel
+@functions { static string Fmt(TimeSpan t) => $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}"; }
+
+@* Summary counters *@
+<div class="mb-3">
+  <span class="badge bg-success fs-6">Available: @Model.Cards.Count(c => c.Device.Status == DeviceStatus.Available)</span>
+  <span class="badge bg-danger fs-6">Busy: @Model.Cards.Count(c => c.Device.Status == DeviceStatus.Busy)</span>
+  <span class="badge bg-warning text-dark fs-6">Maintenance: @Model.Cards.Count(c => c.Device.Status == DeviceStatus.Maintenance)</span>
+</div>
+
+@if (Model.ItemRequests.Any() || Model.SupportRequests.Any() || Model.AwaitingPayment.Any())
+{
+  <div class="row mb-3">
+    @if (Model.ItemRequests.Any())
+    {
+      <div class="col-md-4"><div class="card border-primary"><div class="card-header bg-primary text-white">Item requests</div><ul class="list-group list-group-flush">
+        @foreach (var r in Model.ItemRequests)
+        {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><b>@r.DeviceName</b> @r.CustomerName: @r.Quantity x @r.ProductName</span>
+            <span class="d-flex gap-1">
+              <form asp-controller="Dashboard" asp-action="ApproveItem" method="post"><input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-success">Add</button></form>
+              <form asp-controller="Dashboard" asp-action="RejectItem" method="post"><input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-outline-danger">x</button></form>
+            </span>
+          </li>
+        }
+      </ul></div></div>
+    }
+    @if (Model.SupportRequests.Any())
+    {
+      <div class="col-md-4"><div class="card border-danger"><div class="card-header bg-danger text-white">Support requests</div><ul class="list-group list-group-flush">
+        @foreach (var r in Model.SupportRequests)
+        {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><b>@r.DeviceName</b> @r.CustomerName: @r.Message</span>
+            <form asp-controller="Dashboard" asp-action="ResolveSupport" method="post"><input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-success">Done</button></form>
+          </li>
+        }
+      </ul></div></div>
+    }
+    @if (Model.AwaitingPayment.Any())
+    {
+      <div class="col-md-4"><div class="card border-warning"><div class="card-header bg-warning">Closed sessions awaiting payment</div><ul class="list-group list-group-flush">
+        @foreach (var (s, total) in Model.AwaitingPayment)
+        {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>#@s.SessionId @s.Customer!.Name (@s.Device!.Name) - @total.ToString("0.00") EGP</span>
+            <a class="btn btn-sm btn-warning" asp-controller="Payments" asp-action="Pay" asp-route-id="@s.SessionId">Pay</a>
+          </li>
+        }
+      </ul></div></div>
+    }
+  </div>
+}
+
+<div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3">
+@foreach (var c in Model.Cards)
+{
+  var cls = c.Device.Status.ToString().ToLower() + (c.TimeUp && c.Session != null ? " timeup" : "");
+  <div class="col">
+    <div class="card device-card @cls h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <h5 class="card-title mb-1">@c.Device.Name</h5>
+          <span class="badge @(c.Device.Status == DeviceStatus.Available ? "bg-success" : c.Device.Status == DeviceStatus.Busy ? "bg-danger" : "bg-warning text-dark")">@c.Device.Status</span>
+        </div>
+        <div class="text-muted small mb-2">@c.Device.Type</div>
+        @if (c.Session != null)
+        {
+          <div><b>@c.Session.Customer!.Name</b> <span class="text-muted">(@c.Session.Plan!.Name)</span></div>
+          <div>Used: @Fmt(c.Elapsed)</div>
+          @if (c.Remaining.HasValue) { <div>Left: <b>@Fmt(c.Remaining.Value)</b></div> } else { <div>Open-ended session</div> }
+          <div>Bill: <b>@c.CurrentBill.ToString("0.00")</b> EGP</div>
+          @if (c.Session.Status == SessionStatus.Paused) { <span class="badge bg-info text-dark">Paused</span> }
+          @if (c.TimeUp) { <span class="badge bg-warning text-dark">Time is up - PC locked</span> }
+        }
+      </div>
+      <div class="card-footer bg-white d-flex flex-wrap gap-1">
+        @if (c.Session != null)
+        {
+          if (c.Session.Status == SessionStatus.Active)
+          { <form asp-controller="Sessions" asp-action="Pause" method="post"><input type="hidden" name="id" value="@c.Session.SessionId" /><button class="btn btn-sm btn-outline-secondary">Pause</button></form> }
+          else
+          { <form asp-controller="Sessions" asp-action="Resume" method="post"><input type="hidden" name="id" value="@c.Session.SessionId" /><button class="btn btn-sm btn-outline-success">Resume</button></form> }
+          <a class="btn btn-sm btn-outline-primary" asp-controller="Sessions" asp-action="Move" asp-route-id="@c.Session.SessionId">Move</a>
+          <a class="btn btn-sm btn-outline-info" asp-controller="Pos" asp-action="Index" asp-route-sessionId="@c.Session.SessionId">POS</a>
+          <form asp-controller="Sessions" asp-action="Close" method="post"><input type="hidden" name="id" value="@c.Session.SessionId" /><button class="btn btn-sm btn-danger">Close</button></form>
+        }
+        else if (c.Device.Status == DeviceStatus.Available)
+        {
+          <a class="btn btn-sm btn-success" asp-controller="Sessions" asp-action="Start" asp-route-deviceId="@c.Device.DeviceId">Start</a>
+          <form asp-controller="Dashboard" asp-action="ChangeStatus" method="post"><input type="hidden" name="deviceId" value="@c.Device.DeviceId" /><input type="hidden" name="status" value="Maintenance" /><button class="btn btn-sm btn-outline-warning">Maintenance</button></form>
+        }
+        else
+        {
+          <form asp-controller="Dashboard" asp-action="ChangeStatus" method="post"><input type="hidden" name="deviceId" value="@c.Device.DeviceId" /><input type="hidden" name="status" value="Available" /><button class="btn btn-sm btn-outline-success">Set available</button></form>
+        }
+      </div>
+    </div>
+  </div>
+}
+</div>

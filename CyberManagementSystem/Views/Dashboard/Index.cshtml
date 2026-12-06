@@ -1,0 +1,20 @@
+@* FR-05: live dashboard. The tiles are loaded from /Dashboard/Live and refreshed every 5 seconds. *@
+@{ ViewData["Title"] = "Dashboard"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Live device dashboard</h3>
+  <span class="text-muted small no-print">Auto-refresh every 5 s &middot; <span id="lastUpdate"></span></span>
+</div>
+<div id="live">Loading...</div>
+@section Scripts {
+<script>
+  async function refresh() {
+    try {
+      const r = await fetch('@Url.Action("Live", "Dashboard")', { headers: { 'X-Requested-With': 'fetch' } });
+      if (r.ok) { document.getElementById('live').innerHTML = await r.text();
+                  document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString(); }
+    } catch (e) { /* server busy: try again next tick */ }
+  }
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+}

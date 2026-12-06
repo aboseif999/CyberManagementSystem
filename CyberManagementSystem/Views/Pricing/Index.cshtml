@@ -1,0 +1,12 @@
+@model List<PricingPlan>
+@{ ViewData["Title"] = "Pricing plans"; }
+<div class="d-flex justify-content-between mb-2"><h3>Pricing plans</h3><a class="btn btn-primary" asp-action="Create">Add plan</a></div>
+<table class="table table-striped bg-white col-md-6">
+  <thead><tr><th>Name</th><th>Price per hour (EGP)</th><th></th></tr></thead>
+  @foreach (var p in Model)
+  {
+    <tr><td>@p.Name</td><td>@p.PricePerHour.ToString("0.00")</td>
+      <td class="d-flex gap-1"><a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@p.PlanId">Edit</a>
+        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this plan?')"><input type="hidden" name="id" value="@p.PlanId" /><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+  }
+</table>

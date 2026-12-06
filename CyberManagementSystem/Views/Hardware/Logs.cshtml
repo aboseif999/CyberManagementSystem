@@ -1,0 +1,29 @@
+@* FR-08: record and review maintenance logs. *@
+@model List<MaintenanceLog>
+@{ ViewData["Title"] = "Maintenance logs"; var devices = (List<Device>)ViewBag.Devices; int? sel = ViewBag.DeviceId; }
+<h3>Maintenance logs</h3>
+<div class="row">
+  <div class="col-md-4">
+    <div class="card mb-3"><div class="card-header">Add entry</div><div class="card-body">
+      <form asp-action="AddLog" method="post">
+        <div class="mb-2"><label class="form-label">Device</label>
+          <select name="deviceId" class="form-select">@foreach (var d in devices) { <option value="@d.DeviceId" selected="@(d.DeviceId == sel)">@d.Name</option> }</select></div>
+        <div class="mb-2"><label class="form-label">Date</label><input type="date" name="logDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" /></div>
+        <div class="mb-2"><label class="form-label">Notes</label><textarea name="notes" class="form-control" required></textarea></div>
+        <button class="btn btn-primary">Add</button>
+      </form>
+    </div></div>
+    <form method="get"><select name="deviceId" class="form-select" onchange="this.form.submit()">
+      <option value="">All devices</option>@foreach (var d in devices) { <option value="@d.DeviceId" selected="@(d.DeviceId == sel)">@d.Name</option> }</select></form>
+  </div>
+  <div class="col-md-8">
+    <table class="table table-striped bg-white">
+      <thead><tr><th>Date</th><th>Device</th><th>Notes</th><th></th></tr></thead>
+      @foreach (var l in Model)
+      {
+        <tr><td>@l.LogDate.ToString("yyyy-MM-dd")</td><td>@l.Device!.Name</td><td>@l.Notes</td>
+          <td><form asp-action="DeleteLog" method="post"><input type="hidden" name="logId" value="@l.LogId" /><input type="hidden" name="deviceId" value="@sel" /><button class="btn btn-sm btn-outline-danger">x</button></form></td></tr>
+      }
+    </table>
+  </div>
+</div>
