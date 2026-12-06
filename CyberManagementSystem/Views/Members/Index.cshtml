@@ -1,0 +1,19 @@
+@model List<User>
+@{ ViewData["Title"] = "Members"; var isAdmin = User.IsInRole("Admin"); }
+<div class="d-flex justify-content-between mb-2"><h3>Members and loyalty</h3><a class="btn btn-primary" asp-action="Register">Register member</a></div>
+<form class="d-flex gap-2 mb-3 col-md-4"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="ID, name or e-mail" /><button class="btn btn-outline-secondary">Search</button></form>
+<table class="table table-striped bg-white">
+  <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Loyalty points</th><th></th></tr></thead>
+  @foreach (var m in Model)
+  {
+    <tr><td>@m.UserId</td><td>@m.Name</td><td>@m.Email</td><td>@m.LoyaltyPoints</td>
+      <td class="d-flex gap-1">
+        <a class="btn btn-sm btn-success" asp-controller="Sessions" asp-action="Start" asp-route-customer="@m.UserId">Start session</a>
+        @if (isAdmin)
+        {
+          <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@m.UserId">Edit</a>
+          <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this member?')"><input type="hidden" name="id" value="@m.UserId" /><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+        }
+      </td></tr>
+  }
+</table>

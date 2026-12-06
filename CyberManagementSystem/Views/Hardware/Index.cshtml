@@ -1,0 +1,14 @@
+@model List<Device>
+@{ ViewData["Title"] = "Hardware inventory"; }
+<div class="d-flex justify-content-between mb-2"><h3>Hardware inventory</h3>
+  <span><a class="btn btn-outline-secondary" asp-action="Logs">Maintenance logs</a> <a class="btn btn-primary" asp-action="Create">Add device</a></span></div>
+<table class="table table-striped bg-white">
+  <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th></th></tr></thead>
+  @foreach (var d in Model)
+  {
+    <tr><td>@d.DeviceId</td><td>@d.Name</td><td>@d.Type</td><td>@d.Status</td>
+      <td class="d-flex gap-1"><a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@d.DeviceId">Edit</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Logs" asp-route-deviceId="@d.DeviceId">Maintenance</a>
+        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this device?')"><input type="hidden" name="id" value="@d.DeviceId" /><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+  }
+</table>

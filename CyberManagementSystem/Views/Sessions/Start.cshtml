@@ -1,0 +1,48 @@
+@* UC-01 Start Session: check availability -> select PC -> customer -> plan -> confirm. *@
+@model StartSessionViewModel
+@{ ViewData["Title"] = "Start session"; }
+<h3>Start a session</h3>
+<div class="row">
+  <div class="col-md-5">
+    <div class="card"><div class="card-body">
+      <form asp-action="Start" method="post">
+        <div class="mb-3">
+          <label class="form-label">1-2. Device (only available devices can be chosen)</label>
+          <select name="DeviceId" class="form-select">
+            @foreach (var d in Model.AllDevices)
+            {
+              <option value="@d.DeviceId" selected="@(d.DeviceId == Model.DeviceId)" disabled="@(!d.IsAvailable())">@d.Name (@d.Status)</option>
+            }
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">3. Customer ID, name or e-mail</label>
+          <input name="CustomerQuery" value="@Model.CustomerQuery" class="form-control" required />
+          <div class="form-text">Not registered yet? Type the name: you will be sent to the registration form, then back here.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">4. Pricing plan</label>
+          <select name="PlanId" class="form-select">
+            @foreach (var p in Model.Plans) { <option value="@p.PlanId" selected="@(p.PlanId == Model.PlanId)">@p.Name - @p.PricePerHour.ToString("0.00") EGP/hour</option> }
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Prepaid minutes (0 = open-ended, pay for what is used)</label>
+          <input name="Minutes" type="number" min="0" max="1440" value="@Model.Minutes" class="form-control" />
+        </div>
+        <button class="btn btn-success">5. Confirm and start</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-md-7">
+    <h5>Device availability</h5>
+    <table class="table table-sm bg-white">
+      <thead><tr><th>Device</th><th>Type</th><th>Status</th></tr></thead>
+      @foreach (var d in Model.AllDevices)
+      {
+        <tr><td>@d.Name</td><td>@d.Type</td>
+            <td><span class="badge @(d.Status == DeviceStatus.Available ? "bg-success" : d.Status == DeviceStatus.Busy ? "bg-danger" : "bg-warning text-dark")">@d.Status</span></td></tr>
+      }
+    </table>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+@* Main page frame: top menu changes with the role of the logged-in user (FR-02). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Cyber Management System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark no-print">
+    <div class="container-fluid">
+        <a class="navbar-brand" asp-controller="Account" asp-action="Index">&#127918; Cyber Management</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            var isStaff = User.IsInRole("Staff") || User.IsInRole("Admin");
+            <ul class="navbar-nav me-auto">
+                @if (isStaff)
+                {
+                    <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Sessions" asp-action="Start">Start session</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Pos" asp-action="Index">POS</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Members" asp-action="Index">Members</a></li>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-controller="Employees" asp-action="Index">Employees</a></li>
+                            <li><a class="dropdown-item" asp-controller="Pricing" asp-action="Index">Pricing plans</a></li>
+                            <li><a class="dropdown-item" asp-controller="Hardware" asp-action="Index">Hardware inventory</a></li>
+                            <li><a class="dropdown-item" asp-controller="Hardware" asp-action="Logs">Maintenance logs</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-controller="Reports" asp-action="Index">Reports</a></li>
+                            <li><a class="dropdown-item" asp-controller="Reports" asp-action="Audit">Audit log</a></li>
+                        </ul>
+                    </li>
+                }
+            </ul>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex align-items-center">
+                <span class="navbar-text me-3">@User.Identity.Name (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span>
+                <button class="btn btn-sm btn-outline-light">Log out</button>
+            </form>
+        }
+    </div>
+</nav>
+
+<main class="container-fluid py-3">
+    @* Success / error messages set by controllers with TempData *@
+    @if (TempData["Success"] is string ok) { <div class="alert alert-success no-print">@ok</div> }
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger no-print">@err</div> }
+    @RenderBody()
+</main>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

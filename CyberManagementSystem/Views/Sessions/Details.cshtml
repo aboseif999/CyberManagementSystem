@@ -1,0 +1,13 @@
+@model Session
+@{ ViewData["Title"] = "Session " + Model.SessionId; var bill = (BillBreakdown)ViewBag.Bill; }
+<h3>Session #@Model.SessionId <span class="badge bg-secondary">@Model.Status</span></h3>
+<dl class="row">
+  <dt class="col-sm-2">Customer</dt><dd class="col-sm-10">@Model.Customer!.Name</dd>
+  <dt class="col-sm-2">Device</dt><dd class="col-sm-10">@Model.Device!.Name</dd>
+  <dt class="col-sm-2">Plan</dt><dd class="col-sm-10">@Model.Plan!.Name (@Model.Plan.PricePerHour.ToString("0.00") EGP/h)</dd>
+  <dt class="col-sm-2">Started</dt><dd class="col-sm-10">@Model.StartTime.ToLocalTime().ToString("g")</dd>
+  <dt class="col-sm-2">Billed time</dt><dd class="col-sm-10">@TimeSpan.FromSeconds(bill.BilledSeconds).ToString(@"hh\:mm\:ss")</dd>
+  <dt class="col-sm-2">Time cost</dt><dd class="col-sm-10">@bill.TimeCost.ToString("0.00")</dd>
+  <dt class="col-sm-2">Items</dt><dd class="col-sm-10">@bill.ItemsTotal.ToString("0.00")</dd>
+  <dt class="col-sm-2">Total</dt><dd class="col-sm-10"><b>@bill.Subtotal.ToString("0.00") EGP</b></dd>
+</dl>

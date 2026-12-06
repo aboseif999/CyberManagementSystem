@@ -1,0 +1,37 @@
+@* FR-22 / FR-23: take the payment, optionally redeeming loyalty points. *@
+@model PayViewModel
+@{ ViewData["Title"] = "Payment"; var q = Model.Quote; }
+<h3>Payment - session #@Model.Session.SessionId</h3>
+<div class="row">
+  <div class="col-md-6">
+    <table class="table bg-white">
+      <tr><td>Customer</td><td>@Model.Session.Customer!.Name (points: @Model.Session.Customer.LoyaltyPoints)</td></tr>
+      <tr><td>Device / plan</td><td>@Model.Session.Device!.Name / @Model.Session.Plan!.Name</td></tr>
+      <tr><td>Billed time</td><td>@TimeSpan.FromSeconds(q.Bill.BilledSeconds).ToString(@"hh\:mm\:ss")</td></tr>
+      <tr><td>Time cost</td><td>@q.Bill.TimeCost.ToString("0.00")</td></tr>
+      <tr><td>Items</td><td>@q.Bill.ItemsTotal.ToString("0.00")</td></tr>
+      <tr><td>Bill</td><td>@q.Bill.Subtotal.ToString("0.00")</td></tr>
+      <tr><td>Loyalty discount (@q.PointsRedeemed pts x @BillingService.PointValue.ToString("0.00"))</td><td>- @q.Discount.ToString("0.00")</td></tr>
+      <tr class="table-success fw-bold"><td>To pay (EGP)</td><td>@q.AmountDue.ToString("0.00")</td></tr>
+      <tr><td>Points the customer will earn</td><td>+ @q.PointsEarned</td></tr>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <form asp-action="Pay" method="get" class="mb-3">
+      <input type="hidden" name="id" value="@Model.Session.SessionId" />
+      <label class="form-label">Redeem loyalty points (max @Model.MaxPoints)</label>
+      <div class="input-group">
+        <input name="points" type="number" min="0" max="@Model.MaxPoints" value="@Model.PointsRequested" class="form-control" />
+        <button class="btn btn-outline-secondary">Apply</button>
+      </div>
+    </form>
+    <form asp-action="Pay" method="post">
+      <input type="hidden" name="points" value="@q.PointsRedeemed" />
+      <label class="form-label">Payment method</label>
+      <select name="paymentMethod" class="form-select mb-3">
+        @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option>@m</option> }
+      </select>
+      <button class="btn btn-success btn-lg">Confirm payment</button>
+    </form>
+  </div>
+</div>
